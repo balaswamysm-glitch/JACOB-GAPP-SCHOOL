@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Student Fee Ledger (Password Protected & Change Log)</title>
+  
+  <!-- SheetJS for clean Excel (.xlsx) export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #2563eb;
+      --primary-soft: #eff6ff;
+      --bg-main: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-dark: #0f172a;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --purple: #7c3aed;
+      --accent-gradient: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-dark);
+      padding: 16px 20px;
+    }
+
+    .container {
+      max-width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Controls Bar */
+    .controls-wrapper {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      background: var(--card-bg);
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-box-container {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-group select, .filter-group input {
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      outline: none;
+      background: #fff;
+      color: var(--text-dark);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 13px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary { background: var(--primary-light); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #047857; }
+
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text-dark); }
+    .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+
+    /* Top Special Box for Latest Receipts (Bus & School Separated) */
+    .receipt-monitor-box {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      padding: 12px 18px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .receipt-stat-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 12px;
+    }
+
+    .receipt-stat-card.bus {
+      border-left: 4px solid #f59e0b;
+    }
+
+    .receipt-stat-card.school {
+      border-left: 4px solid #38bdf8;
+    }
+
+    .receipt-info-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .receipt-type-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .bus-color-title { color: #f59e0b; }
+    .school-color-title { color: #38bdf8; }
+
+    .receipt-student-meta {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 200px;
+    }
+
+    .receipt-badge-number {
+      font-size: 1.25rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.02em;
+    }
+
+    .receipt-badge-number.bus {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .receipt-badge-number.school {
+      background: rgba(56, 189, 248, 0.18);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+    }
+
+    .kpi-card.blue::before { background: var(--primary-light); }
+    .kpi-card.purple::before { background: var(--purple); }
+    .kpi-card.orange::before { background: var(--warning); }
+    .kpi-card.green::before { background: var(--success); }
+    .kpi-card.red::before { background: var(--danger); }
+
+    .kpi-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    /* Change Log Timestamp Banner */
+    #logBadgeContainer {
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .change-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      background: var(--accent-gradient);
+      color: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border-radius: 9999px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(139, 92, 246, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      user-select: none;
+    }
+
+    .change-badge:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 6px 20px rgba(236, 72, 153, 0.5);
+    }
+
+    /* Table Grid Container & Sticky Headers */
+    .table-container {
+      background: var(--card-bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      overflow: auto;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      max-height: 65vh;
+      position: relative;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.77rem;
+      white-space: nowrap;
+    }
+
+    th, td {
+      padding: 6px 8px;
+      text-align: left;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Top Main Categories Sticky Tier */
+    thead tr:first-child th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 700;
+      text-align: center;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Sub-headers Sticky Tier */
+    thead tr:nth-child(2) th {
+      position: sticky;
+      top: 28px;
+      z-index: 9;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      text-align: center;
+      border-bottom: 2px solid #cbd5e1;
+    }
+
+    /* Dual-Row Column Headers */
+    thead tr:first-child th[rowspan="2"] {
+      z-index: 11;
+      background: #e2e8f0;
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    /* Latest Receipt Colors in Table */
+    .highlight-latest-bus {
+      background-color: #fef3c7 !important;
+      color: #b45309 !important;
+      font-weight: 800 !important;
+      outline: 2px solid #f59e0b !important;
+      box-shadow: inset 0 0 6px rgba(245, 158, 11, 0.3);
+    }
+
+    .highlight-latest-school {
+      background-color: #e0f2fe !important;
+      color: #0369a1 !important;
+      font-weight: 800 !important;
+      outline: 2px solid #0284c7 !important;
+      box-shadow: inset 0 0 6px rgba(2, 132, 199, 0.3);
+    }
+
+    /* Cell Edit Highlighting & Flags */
+    .cell-modified {
+      background-color: #fef3c7 !important;
+      position: relative;
+      cursor: pointer;
+      outline: 1.5px solid #f59e0b;
+      font-weight: 600;
+    }
+
+    .cell-modified::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0 6px 6px 0;
+      border-color: transparent #dc2626 transparent transparent;
+      pointer-events: none;
+    }
+
+    /* Floating Cell Audit Inspector */
+    #cellHistoryCard {
+      position: fixed;
+      display: none;
+      z-index: 2000;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      color: #f8fafc;
+      font-size: 0.78rem;
+      max-width: 280px;
+      pointer-events: auto;
+    }
+
+    .history-badge-title {
+      font-weight: 700;
+      color: #38bdf8;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .history-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .history-label {
+      color: #94a3b8;
+    }
+
+    .history-val {
+      font-weight: 600;
+      color: #f1f5f9;
+      text-align: right;
+    }
+
+    .history-diff-positive { color: #10b981; }
+    .history-diff-negative { color: #f87171; }
+
+    /* Locked / Unlocked States */
+    .locked [contenteditable="true"] {
+      cursor: not-allowed;
+      background-color: transparent !important;
+      outline: none !important;
+    }
+
+    .unlocked [contenteditable="true"]:focus {
+      background: #eff6ff !important;
+      box-shadow: inset 0 0 0 1.5px var(--primary-light);
+    }
+
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; }
+    .calc-cell { background: #f8fafc; font-weight: 700; }
+
+    .balance-due { color: var(--danger); }
+    .balance-clear { color: var(--success); }
+    .balance-advance { color: var(--purple); }
+
+    tfoot {
+      background: #e2e8f0;
+      font-weight: 800;
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+    }
+
+    tfoot td {
+      border-top: 2px solid #94a3b8;
+      background: #e2e8f0;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 3px;
+      justify-content: center;
+    }
+
+    .btn-row {
+      padding: 2px 6px;
+      font-size: 0.72rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .btn-row-save { color: var(--primary); }
+    .btn-row-save:hover { background: var(--primary-soft); border-color: var(--primary-light); }
+
+    .btn-row-del { color: var(--danger); }
+    .btn-row-del:hover { background: #fef2f2; border-color: var(--danger); }
+
+    .timestamp-popup {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 16px 22px;
+      border-radius: 12px;
+      color: #38bdf8;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      display: none;
+      font-size: 0.88rem;
+      z-index: 1000;
+      line-height: 1.5;
+    }
+
+    #toast {
+      visibility: hidden;
+      min-width: 220px;
+      background-color: #0f172a;
+      color: #fff;
+      text-align: center;
+      border-radius: 6px;
+      padding: 9px 15px;
+      position: fixed;
+      z-index: 999;
+      bottom: 25px;
+      right: 25px;
+      font-size: 0.82rem;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.15);
+    }
+    #toast.show {
+      visibility: visible;
+      animation: fadein 0.3s, fadeout 0.3s 2.2s;
+    }
+
+    @keyframes fadein { from { bottom: 10px; opacity: 0; } to { bottom: 25px; opacity: 1; } }
+    @keyframes fadeout { from { bottom: 25px; opacity: 1; } to { bottom: 10px; opacity: 0; } }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .controls-wrapper, .toolbar-actions, .row-actions, .instructions, #logBadgeContainer, .receipt-monitor-box, th:last-child, td:last-child, #cellHistoryCard { display: none !important; }
+      .table-container { max-height: none; overflow: visible; box-shadow: none; border: none; }
+      table { font-size: 0.58rem; border-collapse: collapse; }
+      th, td { padding: 3px 4px; }
+      .kpi-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+      @page { size: landscape; margin: 6mm; }
+    }
+  </style>
+</head>
+<body class="locked">
+  <div class="container">
+    <header>
+      <div>
+        <h1 class="brand-title">Master Student Fee & Collection Ledger</h1>
+        <p class="brand-subtitle">Complete Academic Roster: Nursery, LKG, UKG, and Classes I through X</p>
+      </div>
+    </header>
+
+    <!-- Combined Top Special Box for Latest Bus & School Receipts -->
+    <div class="receipt-monitor-box" id="latestReceiptMonitorBox">
+      <!-- Latest Bus Fee Card -->
+      <div class="receipt-stat-card bus">
+        <div class="receipt-info-left">
+          <span class="receipt-type-title bus-color-title">🚌 Latest Bus Fee Receipt</span>
+          <span class="receipt-student-meta" id="latestBusMeta">No bus receipt entered</span>
+        </div>
+        <span class="receipt-badge-number bus" id="latestBusNumber">—</span>
+      </div>
+
+      <!-- Latest School Fee Card -->
+      <div class="receipt-stat-card school">
+        <div class="receipt-info-left">
+          <span class="receipt-type-title school-color-title">🎓 Latest School Fee Receipt</span>
+          <span class="receipt-student-meta" id="latestSchoolMeta">No school receipt entered</span>
+        </div>
+        <span class="receipt-badge-number school" id="latestSchoolNumber">—</span>
+      </div>
+    </div>
+
+    <!-- Controls Bar -->
+    <div class="controls-wrapper">
+      <div class="filter-group">
+        <label for="classFilter" style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted);">Class Filter:</label>
+        <select id="classFilter" onchange="filterData()">
+          <option value="ALL">All Classes (NUR - X)</option>
+          <option value="NUR">NUR (Nursery)</option>
+          <option value="LKG">LKG</option>
+          <option value="UKG">UKG</option>
+          <option value="I">Class I</option>
+          <option value="II">Class II</option>
+          <option value="III">Class III</option>
+          <option value="IV">Class IV</option>
+          <option value="V">Class V</option>
+          <option value="VI">Class VI</option>
+          <option value="VII">Class VII</option>
+          <option value="VIII">Class VIII</option>
+          <option value="IX">Class IX</option>
+          <option value="X">Class X</option>
+        </select>
+
+        <select id="searchTypeSelect" style="font-size: 0.8rem; font-weight: 600;">
+          <option value="ALL">All Fields (Name/Phone/Village)</option>
+          <option value="NAME">Student Name</option>
+          <option value="PHONE">Phone Number</option>
+          <option value="VILLAGE">Village Name</option>
+        </select>
+
+        <div class="search-box-container">
+          <input type="text" id="searchInput" placeholder="Enter search term..." onkeydown="if(event.key === 'Enter') filterData()" />
+          <button class="btn btn-primary" onclick="filterData()">🔍 Search</button>
+          <button class="btn btn-outline" onclick="clearSearch()" title="Clear Search">✖</button>
+        </div>
+      </div>
+
+      <div class="toolbar-actions">
+        <button class="btn btn-primary" id="lockToggleBtn" onclick="togglePasswordLock()">🔒 Unlock to Edit</button>
+        <button class="btn btn-outline" id="changePassBtn" onclick="setOrChangePassword()">🔑 Change Password</button>
+        <button class="btn btn-primary" onclick="addNewRow()">➕ Add Student</button>
+        <button class="btn btn-success" onclick="exportToExcel()">📊 Export to Excel</button>
+        <button class="btn btn-outline" onclick="exportToPDF()">📄 Save as PDF</button>
+        <button class="btn btn-outline" onclick="exportBackupFile()" title="Download a backup file to move data to another computer">📤 Backup Data</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()" title="Restore data from another computer">📥 Import Data</button>
+        <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importBackupFile(event)">
+        <button class="btn btn-outline" onclick="saveAllToStorage()">💾 Save All</button>
+        <button class="btn btn-outline" onclick="resetToDefault()">🔄 Reset Data</button>
+      </div>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card blue">
+        <div class="kpi-title">Gross Total Amount</div>
+        <div class="kpi-value" id="kpi-gross">₹0</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-title">Total Concession</div>
+        <div class="kpi-value" id="kpi-concession">₹0</div>
+      </div>
+      <div class="kpi-card orange">
+        <div class="kpi-title">Final Agreed Amount</div>
+        <div class="kpi-value" id="kpi-final">₹0</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-title">Total Collected Amount</div>
+        <div class="kpi-value" id="kpi-collected">₹0</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-title">Total Due / Balance</div>
+        <div class="kpi-value" id="kpi-balance">₹0</div>
+      </div>
+    </section>
+
+    <!-- Timestamp Change-Log Container -->
+    <div id="logBadgeContainer"></div>
+
+    <!-- Master Table Grid -->
+    <div class="table-container">
+      <table id="feeTable">
+        <thead>
+          <tr>
+            <th rowspan="2">S.No</th>
+            <th rowspan="2">Student Name</th>
+            <th rowspan="2">New</th>
+            <th rowspan="2">Village</th>
+            <th rowspan="2">Class</th>
+            <th rowspan="2">Phone</th>
+            <th rowspan="2">Total Amount</th>
+            <th rowspan="2">Concession Given</th>
+            <th rowspan="2">FINAL AMOUNT</th>
+            <th colspan="3">ADMISSION FEE</th>
+            <th colspan="3">BUS RECEIPT (1)</th>
+            <th colspan="3">BUS RECEIPT (2)</th>
+            <th colspan="3">SCHOOL FEE RECEIPT (1)</th>
+            <th colspan="3">SCHOOL FEE RECEIPT (2)</th>
+            <th rowspan="2">TOTAL PAID</th>
+            <th rowspan="2">BALANCE</th>
+            <th rowspan="2" style="min-width: 80px;">Action</th>
+          </tr>
+          <tr>
+            <th>Receipt</th><th>Amount</th><th>UPI/Mode</th>
+            <th>Receipt</th><th>Amount</th><th>UPI/Mode</th>
+            <th>Receipt</th><th>Amount</th><th>UPI/Mode</th>
+            <th>Receipt</th><th>Amount</th><th>UPI/Mode</th>
+            <th>Receipt</th><th>Amount</th><th>UPI/Mode</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+        <tfoot>
+          <tr id="totalsRow">
+            <td colspan="6" class="center">Visible Grand Total</td>
+            <td class="num" id="foot-gross">0</td>
+            <td class="num" id="foot-concession">0</td>
+            <td class="num" id="foot-final">0</td>
+            <td></td><td class="num" id="foot-adm">0</td><td></td>
+            <td></td><td class="num" id="foot-bus1">0</td><td></td>
+            <td></td><td class="num" id="foot-bus2">0</td><td></td>
+            <td></td><td class="num" id="foot-sch1">0</td><td></td>
+            <td></td><td class="num" id="foot-sch2">0</td><td></td>
+            <td class="num" id="foot-paid">0</td>
+            <td class="num" id="foot-bal">0</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <p class="instructions" style="margin-top: 10px; font-size: 0.8rem; color: var(--text-muted);">
+      💡 <strong>Receipt & Audit Notice:</strong> Latest Bus receipt is highlighted in <span style="color:#d97706; font-weight:700;">Amber</span> and Latest School Fee receipt in <span style="color:#0284c7; font-weight:700;">Blue</span>. Modified values are flagged in soft amber.
+    </p>
+  </div>
+
+  <!-- Cell History Popover -->
+  <div id="cellHistoryCard"></div>
+
+  <div id="toast">Saved successfully!</div>
+  <div id="timestampPopup" class="timestamp-popup"></div>
+
+  <script>
+    const masterInitialData = [
+      { sno: 1, name: "Sileveru Manohar", newSt: "New", village: "Gollenapadu", cls: "NUR", ph: "8309498648", total: 16150, conc: 2075, final: 14075, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2339", s1A: 5000, s1U: "no", s2R: "", s2A: "", s2U: "" },
+      { sno: 2, name: "Bollepalli Manu Sri", newSt: "New", village: "Astnagurthy", cls: "NUR", ph: "8499091779", total: 16150, conc: 4850, final: 11300, admR: "2319", admA: 1800, admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2367", s1A: 5000, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 3, name: "M.Aarush", newSt: "New", village: "Paladugu", cls: "NUR", ph: "9398711047", total: 9950, conc: 2950, final: 7000, admR: "2323", admA: 1800, admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 4, name: "Jeswetha Aradhya", newSt: "New", village: "Kalakota", cls: "NUR", ph: "9908313135", total: 16650, conc: 5237, final: 11413, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 5, name: "M akshaya deepthi", newSt: "New", village: "Gollenapadu", cls: "NUR", ph: "8106603740", total: 16150, conc: 4650, final: 11500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 6, name: "Aadhya", newSt: "New", village: "Gannavaram", cls: "NUR", ph: "", total: "", conc: "", final: "", admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 7, name: "M varuntej", newSt: "New", village: "Peddaberalli", cls: "NUR", ph: "9848640872", total: 16150, conc: 6150, final: 10000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 8, name: "M.Harshith", newSt: "New", village: "Brahamanapalli", cls: "NUR", ph: "8497981113", total: 16150, conc: 4350, final: 11800, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 9, name: "K manaswini", newSt: "New", village: "Gollenapadu", cls: "NUR", ph: "9640675132", total: 16150, conc: 3950, final: 12200, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 10, name: "Ch.Akshitha", newSt: "New", village: "Peddaberalli", cls: "NUR", ph: "7207617083", total: 16150, conc: 3150, final: 13000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 11, name: "P krushika", newSt: "New", village: "Peddaberalli", cls: "NUR", ph: "8464875692", total: 16150, conc: 3650, final: 12500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 12, name: "Ch.Darshika", newSt: "New", village: "Gannavaram", cls: "NUR", ph: "8897442176", total: 16550, conc: 4550, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2337", s1A: 2500, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 13, name: "Vignesh", newSt: "New", village: "Gollapudi", cls: "NUR", ph: "9581335893", total: 13450, conc: 3450, final: 10000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 14, name: "Revansh Raj", newSt: "New", village: "Rapalli", cls: "NUR", ph: "7893917893", total: 16950, conc: 5450, final: 11500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 15, name: "K.Mahier", newSt: "New", village: "Gannavaram", cls: "NUR", ph: "9550130975", total: 16550, conc: 7550, final: 9000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 16, name: "K.Adwik Srid", newSt: "New", village: "Chinnaberallai", cls: "NUR", ph: "9948443112", total: 16150, conc: 5950, final: 10200, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 17, name: "CH.Bhargav", newSt: "New", village: "Paladugu", cls: "NUR", ph: "8367245319", total: 14950, conc: 2950, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2376", s1A: 2000, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 18, name: "A.Akshaya", newSt: "New", village: "Janikipuram", cls: "NUR", ph: "9010154972", total: 14950, conc: 2950, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 19, name: "N. Yoshini", newSt: "New", village: "Peddaberalli", cls: "NUR", ph: "", total: 16150, conc: 4150, final: 12000, admR: "", admA: "", admU: "", b1R: "1283", b1A: 2500, b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 20, name: "K.Sukumar", newSt: "New", village: "", cls: "NUR", ph: "", total: 16550, conc: 5550, final: 11000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2361", s1A: 2000, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 21, name: "Aashritha", newSt: "New", village: "Paladugu", cls: "NUR", ph: "", total: 14950, conc: 4950, final: 10000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2375", s1A: 3000, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 22, name: "SK.Nihal", newSt: "", village: "Paladugu", cls: "NUR", ph: "7032261801", total: 17150, conc: 5150, final: 12000, admR: "2349", admA: 1500, admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 22, name: "B.Sai Yeswanth", newSt: "", village: "Astnagurthy", cls: "LKG", ph: "", total: "", conc: "", final: "", admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2368", s1A: 6200, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 23, name: "H.Rohit", newSt: "", village: "Gollapudi", cls: "LKG", ph: "9494838163", total: 15650, conc: 3875, final: 11775, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 24, name: "sai satvik", newSt: "", village: "Rapalli", cls: "LKG", ph: "", total: 17350, conc: 1350, final: 16000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 25, name: "D.Anvika", newSt: "", village: "", cls: "LKG", ph: "", total: 18350, conc: 3850, final: 14500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 26, name: "Bhargav", newSt: "", village: "B.Palli", cls: "LKG", ph: "8179358612", total: 18350, conc: 7350, final: 11000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 27, name: "K.Sriansh", newSt: "", village: "Vallapura,", cls: "LKG", ph: "9491427340", total: 15450, conc: 4175, final: 11275, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 28, name: "G.Lohitha", newSt: "", village: "Paladugu", cls: "LKG", ph: "9912037617", total: 15350, conc: 2350, final: 13000, admR: "", admA: "", admU: "", b1R: "1281", b1A: 5000, b1U: "No", b2R: "", b2A: "", b2U: "", s1R: "2351", s1A: 8000, s1U: "no", s2R: "", s2A: "", s2U: "" },
+      { sno: 29, name: "P.Sarik", newSt: "", village: "Gollenapadu", cls: "LKG", ph: "9701235871", total: 16550, conc: 3687, final: 12863, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 30, name: "M.Sri Santhosh", newSt: "", village: "Paladugu", cls: "LKG", ph: "7095476921", total: 15350, conc: 3350, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 31, name: "Terala Mokshita", newSt: "", village: "Brahamanapalli", cls: "LKG", ph: "9133656313", total: 18350, conc: 7350, final: 11000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 33, name: "Sk rehan", newSt: "", village: "Astnagurthy", cls: "LKG", ph: "9666781747", total: 18350, conc: 6350, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 34, name: "K. Lasya Gowthami", newSt: "", village: "Gollapudi", cls: "LKG", ph: "9398673576", total: 17450, conc: 4000, final: 13450, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2330", s1A: 1000, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 35, name: "Vishal", newSt: "", village: "Brahamanapalli", cls: "LKG", ph: "", total: 18350, conc: 6350, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 36, name: "O.Vickey", newSt: "", village: "Paladugu", cls: "LKG", ph: "9133493641", total: 15350, conc: 3350, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 37, name: "CH.Deepak", newSt: "", village: "Gannavaram", cls: "LKG", ph: "8897442176", total: 16950, conc: 3950, final: 13000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 38, name: "G.Manvith", newSt: "", village: "Peddaberalli", cls: "LKG", ph: "9550314607", total: 16550, conc: 5050, final: 11500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 39, name: "Ch.Sanketh", newSt: "", village: "Peddaberalli", cls: "LKG", ph: "9573121089", total: 16550, conc: 5050, final: 11500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 40, name: "G.Bhargav Tej", newSt: "", village: "Peddaberalli", cls: "LKG", ph: "9603169077", total: 16550, conc: 5050, final: 11500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 41, name: "G.Hencika", newSt: "", village: "Peddaberalli", cls: "LKG", ph: "970508892", total: 16550, conc: 5050, final: 11500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 42, name: "Peddaprolu Rishikesh", newSt: "", village: "Peddaberalli", cls: "LKG", ph: "6304851184", total: 4850, conc: 0, final: 13500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 43, name: "B.JAY Rithivik", newSt: "", village: "Janikipuram", cls: "LKG", ph: "9505292235", total: 15350, conc: 4575, final: 10775, admR: "", admA: "", admU: "", b1R: "1278", b1A: 4410, b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 44, name: "G.Kumar Yeswanth", newSt: "", village: "Gollenapadu", cls: "LKG", ph: "9701413661", total: 16550, conc: 4200, final: 12350, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2347", s1A: 2050, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 45, name: "Harsha Vardhan", newSt: "", village: "Gollenapadu", cls: "LKG", ph: "9542767320", total: 16550, conc: 3850, final: 12700, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 47, name: "Dhanunjay", newSt: "", village: "Gollapudi", cls: "LKG", ph: "9581335893", total: 15650, conc: 5000, final: 10650, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 48, name: "M.Niveeda", newSt: "", village: "Astnagurthy", cls: "LKG", ph: "9182761745", total: 16550, conc: 4050, final: 12500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2350", s1A: 2000, s1U: "no", s2R: "", s2A: "", s2U: "" },
+      { sno: 49, name: "R.Satvik", newSt: "", village: "Peddaberalli", cls: "LKG", ph: "9603390810", total: 16550, conc: 5550, final: 11000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2353", s1A: 1650, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 50, name: "Jhanhavi Uma", newSt: "", village: "Gollapudi", cls: "LKG", ph: "8468803213", total: 15650, conc: 5650, final: 10000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 51, name: "V. Niyansh", newSt: "", village: "Paladugu", cls: "LKG", ph: "9705305892", total: 14950, conc: 2450, final: 12500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 52, name: "Darelli Deekshit", newSt: "", village: "Janikipuram", cls: "LKG", ph: "9603366781", total: 17150, conc: 5150, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2356", s1A: 2000, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 53, name: "Ch.Varshitha", newSt: "", village: "Brahamanapalli", cls: "LKG", ph: "9849318183", total: 18425, conc: 6425, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 54, name: "K.Sheker", newSt: "", village: "Astnagurthy", cls: "LKG", ph: "7095626923", total: 16550, conc: 7550, final: 9000, admR: "", admA: "", admU: "", b1R: "old Fee", b1A: 3000, b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2359", s1A: 1650, s1U: "old fee", s2R: "", s2A: "", s2U: "" },
+      { sno: 55, name: "krithika prince", newSt: "", village: "Brahamanapalli", cls: "LKG", ph: "8790667055", total: 16550, conc: 4050, final: 12500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 32, name: "P.Manvith", newSt: "", village: "Gollapudi", cls: "UKG", ph: "9550902031", total: 15925, conc: 2425, final: 13500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 56, name: "Terala Hitasri", newSt: "", village: "Brahamanapalli", cls: "UKG", ph: "9000905034", total: 16825, conc: 2625, final: 14200, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 57, name: "Sai Nandu", newSt: "", village: "Peddaberalli", cls: "UKG", ph: "8985454531", total: 16825, conc: 3825, final: 13000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 58, name: "T.Sheshera", newSt: "", village: "Kalakota", cls: "UKG", ph: "9908313135", total: 17325, conc: 5237, final: 12088, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2338", s1A: 2000, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 59, name: "Sai Harsha", newSt: "", village: "Gollapudi", cls: "UKG", ph: "", total: 15925, conc: 2625, final: 13300, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 60, name: "K.Bhagavachari", newSt: "", village: "Brahamanapalli", cls: "UKG", ph: "8466007355", total: 16825, conc: 3825, final: 13000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2358", s1A: 10000, s1U: "", s2R: "2358", s2A: 10000, s2U: "" },
+      { sno: 61, name: "Bathineni Anand", newSt: "New", village: "Narayanapuram", cls: "UKG", ph: "7659061982", total: 18625, conc: 3425, final: 15200, admR: "2324", admA: 1800, admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2324", s1A: 400, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 62, name: "B.Abhishek", newSt: "New", village: "Narayanapuram", cls: "UKG", ph: "7659061982", total: 18625, conc: 3425, final: 15200, admR: "2325", admA: 1800, admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2325", s1A: 400, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 63, name: "K.Satvik", newSt: "New", village: "Rapalli", cls: "UKG", ph: "7702118437", total: 19425, conc: 6425, final: 13000, admR: "2326", admA: 1800, admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 64, name: "N.Varshitha", newSt: "", village: "Peddaberalli", cls: "UKG", ph: "9849318183", total: "", conc: "", final: "", admR: "", admA: "", admU: "", b1R: "1282", b1A: 2500, b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 65, name: "G.Bhavisha", newSt: "", village: "Gollenapadu", cls: "UKG", ph: "8790159129", total: 16550, conc: 3350, final: 13200, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 66, name: "K.Vincika", newSt: "", village: "Gollenapadu", cls: "UKG", ph: "9347894486", total: 16825, conc: 2325, final: 14500, admR: "1273", b1A: 6200, b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2327", s1A: 1150, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 67, name: "T.Arayan", newSt: "", village: "Janikipuram", cls: "UKG", ph: "", total: 10625, conc: 2000, final: 8625, admR: "", admA: "", admU: "", b1R: "1284", b1A: 3000, b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 68, name: "B.Sampath", newSt: "", village: "Gollapudi", cls: "UKG", ph: "9492731816", total: 15925, conc: 2925, final: 13000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 69, name: "SK.Arshiya", newSt: "", village: "Gannavaram", cls: "UKG", ph: "9704580795", total: 19025, conc: 4025, final: 15000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 70, name: "SK.Sadhiya", newSt: "", village: "Gannavaram", cls: "UKG", ph: "9704580795", total: 19025, conc: 4025, final: 15000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 71, name: "P.Pallavi", newSt: "", village: "Gollenapadu", cls: "UKG", ph: "9701235871", total: 16825, conc: 3687, final: 13138, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 72, name: "SK.Sohell", newSt: "", village: "Paladugu", cls: "UKG", ph: "7661850667", total: 15625, conc: 2625, final: 13000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 73, name: "SK.Miharaj", newSt: "", village: "Janikipuram", cls: "UKG", ph: "9618863099", total: 15625, conc: 3625, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 74, name: "V.Satvika Sri", newSt: "", village: "Gollenapadu", cls: "UKG", ph: "9705533243", total: 16825, conc: 4825, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2333", s1A: 3000, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 75, name: "V.Monasri", newSt: "", village: "Gollenapadu", cls: "UKG", ph: "9505533243", total: 16825, conc: 4825, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2334", s1A: 3000, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 76, name: "T.Punith", newSt: "New", village: "Peddaberalli", cls: "UKG", ph: "9963034114", total: 18625, conc: 5425, final: 13200, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 77, name: "K.Ritvik", newSt: "", village: "Gollapudi", cls: "UKG", ph: "8790760069", total: 15925, conc: 5576, final: 10349, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 78, name: "P.Nakshitra", newSt: "", village: "Peddaberalli", cls: "UKG", ph: "7286902480", total: 16825, conc: 4825, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 79, name: "SK.Mazood", newSt: "", village: "Paladugu", cls: "UKG", ph: "7032261801", total: 17425, conc: 4425, final: 13000, admR: "2348", admA: 1500, admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 80, name: "Benson Paul", newSt: "", village: "Chinnaberalli", cls: "UKG", ph: "8978718118", total: 16825, conc: 4825, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 81, name: "Keerthi Sharani", newSt: "new", village: "Rapalli", cls: "UKG", ph: "7893917893", total: 19425, conc: 8425, final: 11000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 82, name: "Divya Yadav", newSt: "", village: "Janikipuram", cls: "UKG", ph: "9877798515", total: 17425, conc: 5425, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: "", name: "Varshini", newSt: "", village: "Peddaberalli", cls: "UKG", ph: "", total: 16825, conc: 3825, final: 13000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 83, name: "Harsha Vardhan", newSt: "", village: "Rapalli", cls: "UKG", ph: "9912145543", total: 17625, conc: 4625, final: 13000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 84, name: "Kancharla Venkat Nandan", newSt: "", village: "", cls: "UKG", ph: "9848286040", total: 18625, conc: 4625, final: 14000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2363", s1A: 2000, s1U: "no", s2R: "", s2A: "", s2U: "" },
+      { sno: 85, name: "Y.Pranitha", newSt: "", village: "Peddaberalli", cls: "UKG", ph: "9676487933", total: 16825, conc: 1625, final: 15200, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 86, name: "Pavan Tej", newSt: "", village: "", cls: "I", ph: "8309498648", total: 18000, conc: 2075, final: 15925, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2340", s1A: 5000, s1U: "no", s2R: "", s2A: "", s2U: "" },
+      { sno: 87, name: "E.Yeswanth", newSt: "", village: "Paladugu", cls: "I", ph: "", total: "", conc: "", final: "", admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2355", s1A: 1500, s1U: "old Fee", s2R: "", s2A: "", s2U: "" },
+      { sno: 88, name: "M.Abhishikth", newSt: "", village: "Rapalli", cls: "I", ph: "", total: 11800, conc: 1800, final: 10000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2317", s1A: 3000, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 89, name: "H.Sahith", newSt: "", village: "Gollapudi", cls: "I", ph: "9494838163", total: 17100, conc: 3875, final: 13225, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 90, name: "Alluri Hrudhya Hasini", newSt: "", village: "Rapalli", cls: "I", ph: "9666860870", total: 18800, conc: 1800, final: 17000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 91, name: "B.Avani", newSt: "", village: "Gollenapadu", cls: "I", ph: "9182173704", total: 19800, conc: 6800, final: 13000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 92, name: "D.Mithansh", newSt: "", village: "Astnagurthy", cls: "I", ph: "6302214008", total: 18000, conc: 3850, final: 14150, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 93, name: "K.Dharshik", newSt: "", village: "Vallapura,m", cls: "I", ph: "9491427340", total: 16900, conc: 4175, final: 12725, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 94, name: "T.Ritvik", newSt: "", village: "Kalakota", cls: "I", ph: "9346537483", total: 18500, conc: 4325, final: 14175, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 95, name: "K.Rishikimar", newSt: "", village: "Gollenapadu", cls: "I", ph: "9640675132", total: 18000, conc: 5800, final: 12200, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 96, name: "V. Pranathi", newSt: "", village: "Gollenapadu", cls: "I", ph: "9666342269", total: 18000, conc: 4500, final: 13500, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2372", s1A: 5000, s1U: "no", s2R: "", s2A: "", s2U: "" },
+      { sno: 97, name: "K. Danusri", newSt: "", village: "Gollenapadu", cls: "I", ph: "9010511869", total: 18000, conc: 3825, final: 14175, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2329", s1A: 2930, s1U: "", s2R: "2366", s2A: 5000, s2U: "" },
+      { sno: 98, name: "Mahendar", newSt: "", village: "Brahamanapalli", cls: "I", ph: "", total: 19800, conc: 3800, final: 16000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 99, name: "M.Gayatri", newSt: "", village: "Paladugu", cls: "I", ph: "9542474772", total: 16800, conc: 3800, final: 13000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 100, name: "B.Riya Sri", newSt: "", village: "Janikipuram", cls: "I", ph: "9505292235", total: 16800, conc: 4575, final: 12225, admR: "", admA: "", admU: "", b1R: "1279", b1A: 4410, b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 101, name: "G.Sanvika", newSt: "", village: "Gollenapadu", cls: "I", ph: "9701413661", total: 18000, conc: 4000, final: 14000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2346", s1A: 2300, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 102, name: "D.Divyansh", newSt: "", village: "Chinnaberalli", cls: "I", ph: "8790222571", total: 19800, conc: 7800, final: 12000, admR: "", admA: "", admU: "", b1R: "", b1A: "", b1U: "", b2R: "", b2A: "", b2U: "", s1R: "2357", s1A: 2000, s1U: "", s2R: "", s2A: "", s2U: "" },
+      { sno: 103, name: "G.Sanvik", newSt: "", village: "Gannavaram", cls: "I", ph: "8142136313", total: 18400, conc: 3400, final: 15000, admR: "", admA: "", admU: "", b1R: "1285", b1A: 5000, b1U: "", b2R: "", b2A: "", b2U: "", s1R: "", s1A: "", s1U: "", s2R: "", s2A: "", s2U: "" }
+    ];
+
+    const STORAGE_KEY = 'master_student_fee_ledger_author_v3';
+    const PASSWORD_STORAGE_KEY = 'master_student_fee_ledger_password';
+    const TIMESTAMP_STORAGE_KEY = 'master_student_fee_ledger_last_timestamp';
+    const AUDIT_LOG_KEY = 'master_student_fee_ledger_audit_log';
+    const LATEST_BUS_RECEIPT_KEY = 'master_fee_ledger_latest_bus_receipt';
+    const LATEST_SCHOOL_RECEIPT_KEY = 'master_fee_ledger_latest_school_receipt';
+
+    let isUnlocked = false;
+    let originalCellValue = "";
+
+    const fieldDisplayNames = {
+      'cell-sno': 'S.No',
+      'cell-name': 'Student Name',
+      'cell-new': 'New Status',
+      'cell-village': 'Village',
+      'cell-cls': 'Class',
+      'cell-ph': 'Phone',
+      'cell-gross': 'Total Gross Amount',
+      'cell-conc': 'Concession Amount',
+      'cell-final': 'Final Agreed Amount',
+      'cell-admr': 'Admission Receipt #',
+      'cell-adma': 'Admission Fee Amount',
+      'cell-admu': 'Admission Payment Mode',
+      'cell-b1r': 'Bus (1) Receipt #',
+      'cell-b1a': 'Bus (1) Fee Amount',
+      'cell-b1u': 'Bus (1) Mode',
+      'cell-b2r': 'Bus (2) Receipt #',
+      'cell-b2a': 'Bus (2) Fee Amount',
+      'cell-b2u': 'Bus (2) Mode',
+      'cell-s1r': 'School Fee (1) Receipt #',
+      'cell-s1a': 'School Fee (1) Amount',
+      'cell-s1u': 'School Fee (1) Mode',
+      'cell-s2r': 'School Fee (2) Receipt #',
+      'cell-s2a': 'School Fee (2) Amount',
+      'cell-s2u': 'School Fee (2) Mode'
+    };
+
+    const busReceiptFields = ['cell-b1r', 'cell-b2r'];
+    const schoolReceiptFields = ['cell-s1r', 'cell-s2r'];
+
+    const parseNum = (val) => {
+      const n = parseFloat(String(val).replace(/[^0-9.-]/g, ''));
+      return isNaN(n) ? 0 : n;
+    };
+
+    const formatCurrency = (num) => "₹" + Number(num).toLocaleString('en-IN');
+
+    function getAuditLog() {
+      const saved = localStorage.getItem(AUDIT_LOG_KEY);
+      return saved ? JSON.parse(saved) : {};
+    }
+
+    function saveAuditLog(log) {
+      localStorage.setItem(AUDIT_LOG_KEY, JSON.stringify(log));
+    }
+
+    function showToast(msg = "Saved successfully!") {
+      const toast = document.getElementById("toast");
+      toast.innerText = msg;
+      toast.className = "show";
+      setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 2400);
+    }
+
+    function getData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : masterInitialData;
+    }
+
+    function setOrChangePassword() {
+      const currentPassword = localStorage.getItem(PASSWORD_STORAGE_KEY);
+
+      if (!currentPassword) {
+        const newPass = prompt("Create a new Author Password to protect this ledger:");
+        if (newPass && newPass.trim().length > 0) {
+          localStorage.setItem(PASSWORD_STORAGE_KEY, newPass.trim());
+          alert("Password set successfully.");
+        }
+      } else {
+        const entered = prompt("Enter current Author Password to set a new one:");
+        if (entered === currentPassword) {
+          const newPass = prompt("Enter your new Author Password:");
+          if (newPass && newPass.trim().length > 0) {
+            localStorage.setItem(PASSWORD_STORAGE_KEY, newPass.trim());
+            alert("Author password changed successfully.");
+          }
+        } else if (entered !== null) {
+          alert("Incorrect password. Action denied.");
+        }
+      }
+    }
+
+    function togglePasswordLock() {
+      const btn = document.getElementById("lockToggleBtn");
+      const currentPassword = localStorage.getItem(PASSWORD_STORAGE_KEY);
+
+      if (!isUnlocked) {
+        if (!currentPassword) {
+          const createPass = confirm("No author password is set. Would you like to create one now?");
+          if (createPass) {
+            const newPass = prompt("Set Author Password:");
+            if (newPass && newPass.trim().length > 0) {
+              localStorage.setItem(PASSWORD_STORAGE_KEY, newPass.trim());
+              grantEditAccess();
+              alert("Password set. Editing is now unlocked!");
+            }
+          } else {
+            grantEditAccess();
+          }
+        } else {
+          const entered = prompt("Enter Password to enable editing:");
+          if (entered === currentPassword) {
+            grantEditAccess();
+          } else if (entered !== null) {
+            alert("Incorrect password. Access denied.");
+          }
+        }
+      } else {
+        isUnlocked = false;
+        document.body.className = "locked";
+        btn.innerText = "🔒 Unlock to Edit";
+        btn.className = "btn btn-primary";
+        setEditableAttributes(false);
+        showToast("Ledger locked in view-only mode.");
+      }
+    }
+
+    function grantEditAccess() {
+      isUnlocked = true;
+      document.body.className = "unlocked";
+      const btn = document.getElementById("lockToggleBtn");
+      btn.innerText = "🔓 Lock & Protect";
+      btn.className = "btn btn-danger";
+      setEditableAttributes(true);
+      showToast("Editing unlocked!");
+    }
+
+    function setEditableAttributes(enabled) {
+      const editableCells = document.querySelectorAll('#tableBody td:not(.calc-cell):not(:last-child)');
+      editableCells.forEach(cell => {
+        cell.setAttribute('contenteditable', enabled ? 'true' : 'false');
+      });
+    }
+
+    function recordTimestamp() {
+      const now = new Date();
+      const timestampString = now.toLocaleString("en-US", {
+        weekday: "short",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      });
+
+      localStorage.setItem(TIMESTAMP_STORAGE_KEY, timestampString);
+      renderTimestampBadge(timestampString);
+    }
+
+    function renderTimestampBadge(timeStr) {
+      const container = document.getElementById("logBadgeContainer");
+      if (!timeStr) {
+        container.innerHTML = "";
+        return;
+      }
+      container.innerHTML = `
+        <div class="change-badge" onclick="showTimestampDetails('${timeStr}')">
+          <span>✦ Last Modified: ${timeStr} (Click to inspect)</span>
+        </div>
+      `;
+    }
+
+    function showTimestampDetails(timeStr) {
+      const popup = document.getElementById("timestampPopup");
+      popup.innerHTML = `
+        <div style="font-weight: 700; color: #f8fafc; margin-bottom: 4px;">🕒 Modification Log Stamp</div>
+        <div>Last modified on: <strong style="color: #38bdf8;">${timeStr}</strong></div>
+        <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 4px;">Verified local audit entry.</div>
+      `;
+      popup.style.display = "block";
+
+      setTimeout(() => {
+        popup.style.display = "none";
+      }, 4500);
+    }
+
+    function updateLatestReceiptBoxes() {
+      document.querySelectorAll('.highlight-latest-bus, .highlight-latest-school').forEach(el => {
+        el.classList.remove('highlight-latest-bus', 'highlight-latest-school');
+      });
+
+      let latestBus = null;
+      let latestSchool = null;
+
+      try {
+        const storedBus = localStorage.getItem(LATEST_BUS_RECEIPT_KEY);
+        if (storedBus) latestBus = JSON.parse(storedBus);
+      } catch(e) { latestBus = null; }
+
+      try {
+        const storedSchool = localStorage.getItem(LATEST_SCHOOL_RECEIPT_KEY);
+        if (storedSchool) latestSchool = JSON.parse(storedSchool);
+      } catch(e) { latestSchool = null; }
+
+      const rows = document.querySelectorAll('#tableBody tr');
+
+      if (!latestBus) {
+        let maxBus = -1;
+        rows.forEach(row => {
+          const student = row.querySelector('.cell-name')?.innerText.trim() || "Student";
+          busReceiptFields.forEach(field => {
+            const cell = row.querySelector(`.${field}`);
+            if (cell) {
+              const val = cell.innerText.trim();
+              const num = parseInt(val, 10);
+              if (!isNaN(num) && num > maxBus) {
+                maxBus = num;
+                latestBus = {
+                  receiptNo: val,
+                  student: student,
+                  field: fieldDisplayNames[field] || field,
+                  rowId: row.getAttribute('data-row-id'),
+                  fieldClass: field
+                };
+              }
+            }
+          });
+        });
+      }
+
+      if (!latestSchool) {
+        let maxSchool = -1;
+        rows.forEach(row => {
+          const student = row.querySelector('.cell-name')?.innerText.trim() || "Student";
+          schoolReceiptFields.forEach(field => {
+            const cell = row.querySelector(`.${field}`);
+            if (cell) {
+              const val = cell.innerText.trim();
+              const num = parseInt(val, 10);
+              if (!isNaN(num) && num > maxSchool) {
+                maxSchool = num;
+                latestSchool = {
+                  receiptNo: val,
+                  student: student,
+                  field: fieldDisplayNames[field] || field,
+                  rowId: row.getAttribute('data-row-id'),
+                  fieldClass: field
+                };
+              }
+            }
+          });
+        });
+      }
+
+      const busNumEl = document.getElementById("latestBusNumber");
+      const busMetaEl = document.getElementById("latestBusMeta");
+      if (latestBus && latestBus.receiptNo) {
+        busNumEl.innerText = `#${latestBus.receiptNo}`;
+        busMetaEl.innerHTML = `<span style="color:#f8fafc; font-weight:600;">${latestBus.student}</span> (${latestBus.field})`;
+
+        document.querySelectorAll('#tableBody td').forEach(cell => {
+          if (busReceiptFields.some(f => cell.classList.contains(f)) && cell.innerText.trim() === String(latestBus.receiptNo)) {
+            cell.classList.add('highlight-latest-bus');
+          }
+        });
+      } else {
+        busNumEl.innerText = "—";
+        busMetaEl.innerText = "No bus receipt entered";
+      }
+
+      const schoolNumEl = document.getElementById("latestSchoolNumber");
+      const schoolMetaEl = document.getElementById("latestSchoolMeta");
+      if (latestSchool && latestSchool.receiptNo) {
+        schoolNumEl.innerText = `#${latestSchool.receiptNo}`;
+        schoolMetaEl.innerHTML = `<span style="color:#f8fafc; font-weight:600;">${latestSchool.student}</span> (${latestSchool.field})`;
+
+        document.querySelectorAll('#tableBody td').forEach(cell => {
+          if (schoolReceiptFields.some(f => cell.classList.contains(f)) && cell.innerText.trim() === String(latestSchool.receiptNo)) {
+            cell.classList.add('highlight-latest-school');
+          }
+        });
+      } else {
+        schoolNumEl.innerText = "—";
+        schoolMetaEl.innerText = "No school receipt entered";
+      }
+    }
+
+    function createRowHTML(d, index) {
+      const editableAttr = isUnlocked ? 'contenteditable="true"' : 'contenteditable="false"';
+      const rowId = `row_${index}_${d.sno || Date.now()}`;
+
+      return `
+        <tr data-class="${(d.cls || '').toUpperCase()}" data-row-id="${rowId}">
+          <td ${editableAttr} class="center cell-sno" data-field="cell-sno">${d.sno ?? ''}</td>
+          <td ${editableAttr} class="cell-name" data-field="cell-name">${d.name ?? ''}</td>
+          <td ${editableAttr} class="center cell-new" data-field="cell-new">${d.newSt ?? ''}</td>
+          <td ${editableAttr} class="cell-village" data-field="cell-village">${d.village ?? ''}</td>
+          <td ${editableAttr} class="center cell-cls" data-field="cell-cls">${d.cls ?? ''}</td>
+          <td ${editableAttr} class="cell-ph" data-field="cell-ph">${d.ph ?? ''}</td>
+          <td ${editableAttr} class="num cell-gross" data-field="cell-gross">${d.total || ''}</td>
+          <td ${editableAttr} class="num cell-conc" data-field="cell-conc">${d.conc || ''}</td>
+          <td ${editableAttr} class="num cell-final" data-field="cell-final">${d.final || ''}</td>
+          <td ${editableAttr} class="cell-admr" data-field="cell-admr">${d.admR ?? ''}</td>
+          <td ${editableAttr} class="num cell-adma" data-field="cell-adma">${d.admA || ''}</td>
+          <td ${editableAttr} class="cell-admu" data-field="cell-admu">${d.admU ?? ''}</td>
+          <td ${editableAttr} class="cell-b1r" data-field="cell-b1r">${d.b1R ?? ''}</td>
+          <td ${editableAttr} class="num cell-b1a" data-field="cell-b1a">${d.b1A || ''}</td>
+          <td ${editableAttr} class="cell-b1u" data-field="cell-b1u">${d.b1U ?? ''}</td>
+          <td ${editableAttr} class="cell-b2r" data-field="cell-b2r">${d.b2R ?? ''}</td>
+          <td ${editableAttr} class="num cell-b2a" data-field="cell-b2a">${d.b2A || ''}</td>
+          <td ${editableAttr} class="cell-b2u" data-field="cell-b2u">${d.b2U ?? ''}</td>
+          <td ${editableAttr} class="cell-s1r" data-field="cell-s1r">${d.s1R ?? ''}</td>
+          <td ${editableAttr} class="num cell-s1a" data-field="cell-s1a">${d.s1A || ''}</td>
+          <td ${editableAttr} class="cell-s1u" data-field="cell-s1u">${d.s1U ?? ''}</td>
+          <td ${editableAttr} class="cell-s2r" data-field="cell-s2r">${d.s2R ?? ''}</td>
+          <td ${editableAttr} class="num cell-s2a" data-field="cell-s2a">${d.s2A || ''}</td>
+          <td ${editableAttr} class="cell-s2u" data-field="cell-s2u">${d.s2U ?? ''}</td>
+          <td class="num calc-cell row-paid">0</td>
+          <td class="num calc-cell row-balance">0</td>
+          <td>
+            <div class="row-actions">
+              <button class="btn-row btn-row-save" title="Save Row" onclick="saveRow(this)">💾</button>
+              <button class="btn-row btn-row-del" title="Delete Row" onclick="deleteRow(this)">🗑️</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function renderTable() {
+      const data = getData();
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = data.map((d, i) => createRowHTML(d, i)).join('');
+      
+      applyAuditHighlights();
+      filterData();
+      updateLatestReceiptBoxes();
+      
+      const lastSavedTime = localStorage.getItem(TIMESTAMP_STORAGE_KEY);
+      if (lastSavedTime) {
+        renderTimestampBadge(lastSavedTime);
+      }
+    }
+
+    function applyAuditHighlights() {
+      const auditLog = getAuditLog();
+      Object.keys(auditLog).forEach(cellKey => {
+        const [rowId, field] = cellKey.split('__');
+        const row = document.querySelector(`tr[data-row-id="${rowId}"]`);
+        if (row) {
+          const cell = row.querySelector(`[data-field="${field}"]`);
+          if (cell) {
+            cell.classList.add('cell-modified');
+          }
+        }
+      });
+    }
+
+    function handleCellFocus(e) {
+      if (!isUnlocked) return;
+      const cell = e.target.closest('td[contenteditable="true"]');
+      if (cell) {
+        originalCellValue = cell.innerText.trim();
+      }
+    }
+
+    function handleCellBlur(e) {
+      if (!isUnlocked) return;
+      const cell = e.target.closest('td[contenteditable="true"]');
+      if (!cell) return;
+
+      const newValue = cell.innerText.trim();
+      const row = cell.closest('tr');
+      const rowId = row.getAttribute('data-row-id');
+      const field = cell.getAttribute('data-field');
+      const studentName = row.querySelector('.cell-name').innerText.trim() || "Student";
+
+      if (originalCellValue !== newValue) {
+        cell.classList.add('cell-modified');
+
+        const now = new Date();
+        const timestamp = now.toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        });
+
+        const isAmount = cell.classList.contains('num');
+        const oldNum = parseNum(originalCellValue);
+        const newNum = parseNum(newValue);
+        const diff = isAmount ? (newNum - oldNum) : null;
+
+        const auditLog = getAuditLog();
+        const cellKey = `${rowId}__${field}`;
+
+        auditLog[cellKey] = {
+          student: studentName,
+          field: fieldDisplayNames[field] || field,
+          oldValue: originalCellValue,
+          newValue: newValue,
+          timestamp: timestamp,
+          isAmount: isAmount,
+          diff: diff
+        };
+
+        saveAuditLog(auditLog);
+
+        if (busReceiptFields.includes(field) && newValue !== '') {
+          const busData = {
+            receiptNo: newValue,
+            student: studentName,
+            field: fieldDisplayNames[field] || field,
+            rowId: rowId,
+            fieldClass: field
+          };
+          localStorage.setItem(LATEST_BUS_RECEIPT_KEY, JSON.stringify(busData));
+        }
+
+        if (schoolReceiptFields.includes(field) && newValue !== '') {
+          const schoolData = {
+            receiptNo: newValue,
+            student: studentName,
+            field: fieldDisplayNames[field] || field,
+            rowId: rowId,
+            fieldClass: field
+          };
+          localStorage.setItem(LATEST_SCHOOL_RECEIPT_KEY, JSON.stringify(schoolData));
+        }
+
+        updateLatestReceiptBoxes();
+        recordTimestamp();
+      }
+    }
+
+    function handleCellClick(e) {
+      const cell = e.target.closest('.cell-modified');
+      const card = document.getElementById('cellHistoryCard');
+
+      if (!cell) {
+        if (!e.target.closest('#cellHistoryCard')) {
+          card.style.display = 'none';
+        }
+        return;
+      }
+
+      const row = cell.closest('tr');
+      const rowId = row.getAttribute('data-row-id');
+      const field = cell.getAttribute('data-field');
+      const cellKey = `${rowId}__${field}`;
+
+      const auditLog = getAuditLog();
+      const record = auditLog[cellKey];
+
+      if (!record) return;
+
+      let diffHtml = '';
+      if (record.isAmount && record.diff !== null) {
+        const sign = record.diff > 0 ? '+' : '';
+        const diffClass = record.diff >= 0 ? 'history-diff-positive' : 'history-diff-negative';
+        diffHtml = `
+          <div class="history-row">
+            <span class="history-label">Delta Difference:</span>
+            <span class="history-val ${diffClass}">${sign}₹${Number(record.diff).toLocaleString('en-IN')}</span>
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="history-badge-title">
+          <span>📝 Change Details</span>
+          <span style="font-size:0.68rem; color:#94a3b8; font-weight:normal;">${record.timestamp}</span>
+        </div>
+        <div class="history-row">
+          <span class="history-label">Student:</span>
+          <span class="history-val">${record.student}</span>
+        </div>
+        <div class="history-row">
+          <span class="history-label">Field:</span>
+          <span class="history-val">${record.field}</span>
+        </div>
+        <div class="history-row">
+          <span class="history-label">Previous Value:</span>
+          <span class="history-val" style="color: #cbd5e1; text-decoration: line-through;">${record.oldValue || '—'}</span>
+        </div>
+        <div class="history-row">
+          <span class="history-label">Updated Value:</span>
+          <span class="history-val" style="color: #38bdf8;">${record.newValue || '—'}</span>
+        </div>
+        ${diffHtml}
+      `;
+
+      const rect = cell.getBoundingClientRect();
+      let left = rect.left + window.scrollX;
+
+      if (left + 280 > window.innerWidth) {
+        left = window.innerWidth - 295;
+      }
+
+      card.style.top = `${rect.bottom + 6}px`;
+      card.style.left = `${left}px`;
+      card.style.display = 'block';
+    }
+
+    function recalc() {
+      const rows = document.querySelectorAll('#tableBody tr');
+      let sumGross = 0, sumConc = 0, sumFinal = 0, sumAdm = 0, sumB1 = 0, sumB2 = 0, sumS1 = 0, sumS2 = 0, sumPaid = 0, sumBal = 0;
+
+      rows.forEach(row => {
+        const gross = parseNum(row.querySelector('.cell-gross').innerText);
+        const conc = parseNum(row.querySelector('.cell-conc').innerText);
+        let finalAmt = parseNum(row.querySelector('.cell-final').innerText);
+
+        if (gross > 0 && conc > 0 && finalAmt === 0) {
+          finalAmt = gross - conc;
+          row.querySelector('.cell-final').innerText = finalAmt;
+        }
+
+        const adm = parseNum(row.querySelector('.cell-adma').innerText);
+        const b1 = parseNum(row.querySelector('.cell-b1a').innerText);
+        const b2 = parseNum(row.querySelector('.cell-b2a').innerText);
+        const s1 = parseNum(row.querySelector('.cell-s1a').innerText);
+        const s2 = parseNum(row.querySelector('.cell-s2a').innerText);
+
+        const paid = adm + b1 + b2 + s1 + s2;
+        const bal = finalAmt !== 0 ? (finalAmt - paid) : (gross > 0 ? (gross - paid) : (paid > 0 ? -paid : 0));
+
+        const cellPaid = row.querySelector('.row-paid');
+        const cellBal = row.querySelector('.row-balance');
+
+        cellPaid.innerText = paid.toLocaleString('en-IN');
+        cellBal.innerText = bal.toLocaleString('en-IN');
+
+        if (bal > 0) {
+          cellBal.className = 'num calc-cell row-balance balance-due';
+        } else if (bal < 0) {
+          cellBal.className = 'num calc-cell row-balance balance-advance';
+        } else {
+          cellBal.className = 'num calc-cell row-balance balance-clear';
+        }
+
+        if (row.style.display !== 'none') {
+          sumGross += gross;
+          sumConc += conc;
+          sumFinal += finalAmt;
+          sumAdm += adm;
+          sumB1 += b1;
+          sumB2 += b2;
+          sumS1 += s1;
+          sumS2 += s2;
+          sumPaid += paid;
+          sumBal += bal;
+        }
+      });
+
+      document.getElementById('foot-gross').innerText = sumGross.toLocaleString('en-IN');
+      document.getElementById('foot-concession').innerText = sumConc.toLocaleString('en-IN');
+      document.getElementById('foot-final').innerText = sumFinal.toLocaleString('en-IN');
+      document.getElementById('foot-adm').innerText = sumAdm.toLocaleString('en-IN');
+      document.getElementById('foot-bus1').innerText = sumB1.toLocaleString('en-IN');
+      document.getElementById('foot-bus2').innerText = sumB2.toLocaleString('en-IN');
+      document.getElementById('foot-sch1').innerText = sumS1.toLocaleString('en-IN');
+      document.getElementById('foot-sch2').innerText = sumS2.toLocaleString('en-IN');
+      document.getElementById('foot-paid').innerText = sumPaid.toLocaleString('en-IN');
+      document.getElementById('foot-bal').innerText = sumBal.toLocaleString('en-IN');
+
+      document.getElementById('kpi-gross').innerText = formatCurrency(sumGross);
+      document.getElementById('kpi-concession').innerText = formatCurrency(sumConc);
+      document.getElementById('kpi-final').innerText = formatCurrency(sumFinal);
+      document.getElementById('kpi-collected').innerText = formatCurrency(sumPaid);
+      document.getElementById('kpi-balance').innerText = formatCurrency(sumBal);
+    }
+
+    function filterData() {
+      const selectedClass = document.getElementById('classFilter').value.toUpperCase();
+      const searchType = document.getElementById('searchTypeSelect').value;
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const rows = document.querySelectorAll('#tableBody tr');
+
+      rows.forEach(row => {
+        const rowClass = (row.querySelector('.cell-cls').innerText || '').toUpperCase().trim();
+        const name = (row.querySelector('.cell-name').innerText || '').toLowerCase().trim();
+        const phone = (row.querySelector('.cell-ph').innerText || '').toLowerCase().trim();
+        const village = (row.querySelector('.cell-village').innerText || '').toLowerCase().trim();
+        const allText = row.innerText.toLowerCase();
+
+        const matchClass = (selectedClass === 'ALL' || rowClass === selectedClass);
+        let matchQuery = true;
+
+        if (query) {
+          if (searchType === 'NAME') {
+            matchQuery = name.includes(query);
+          } else if (searchType === 'PHONE') {
+            matchQuery = phone.includes(query);
+          } else if (searchType === 'VILLAGE') {
+            matchQuery = village.includes(query);
+          } else {
+            matchQuery = name.includes(query) || phone.includes(query) || village.includes(query) || allText.includes(query);
+          }
+        }
+
+        if (matchClass && matchQuery) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      recalc();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchTypeSelect').value = 'ALL';
+      filterData();
+    }
+
+    function extractTableData() {
+      const rows = document.querySelectorAll('#tableBody tr');
+      const data = [];
+
+      rows.forEach(row => {
+        data.push({
+          sno: row.querySelector('.cell-sno').innerText.trim(),
+          name: row.querySelector('.cell-name').innerText.trim(),
+          newSt: row.querySelector('.cell-new').innerText.trim(),
+          village: row.querySelector('.cell-village').innerText.trim(),
+          cls: row.querySelector('.cell-cls').innerText.trim(),
+          ph: row.querySelector('.cell-ph').innerText.trim(),
+          total: parseNum(row.querySelector('.cell-gross').innerText),
+          conc: parseNum(row.querySelector('.cell-conc').innerText),
+          final: parseNum(row.querySelector('.cell-final').innerText),
+          admR: row.querySelector('.cell-admr').innerText.trim(),
+          admA: parseNum(row.querySelector('.cell-adma').innerText),
+          admU: row.querySelector('.cell-admu').innerText.trim(),
+          b1R: row.querySelector('.cell-b1r').innerText.trim(),
+          b1A: parseNum(row.querySelector('.cell-b1a').innerText),
+          b1U: row.querySelector('.cell-b1u').innerText.trim(),
+          b2R: row.querySelector('.cell-b2r').innerText.trim(),
+          b2A: parseNum(row.querySelector('.cell-b2a').innerText),
+          b2U: row.querySelector('.cell-b2u').innerText.trim(),
+          s1R: row.querySelector('.cell-s1r').innerText.trim(),
+          s1A: parseNum(row.querySelector('.cell-s1a').innerText),
+          s1U: row.querySelector('.cell-s1u').innerText.trim(),
+          s2R: row.querySelector('.cell-s2r').innerText.trim(),
+          s2A: parseNum(row.querySelector('.cell-s2a').innerText),
+          s2U: row.querySelector('.cell-s2u').innerText.trim()
+        });
+      });
+      return data;
+    }
+
+    function checkEditPermission() {
+      if (!isUnlocked) {
+        alert("This document is password protected. Click '🔒 Unlock to Edit' first.");
+        return false;
+      }
+      return true;
+    }
+
+    function saveAllToStorage() {
+      if (!checkEditPermission()) return;
+      const data = extractTableData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      recordTimestamp();
+      showToast("All changes saved with timestamp log!");
+    }
+
+    function exportBackupFile() {
+      const data = extractTableData();
+      const backupObj = {
+        students: data,
+        auditLog: getAuditLog(),
+        latestBus: localStorage.getItem(LATEST_BUS_RECEIPT_KEY),
+        latestSchool: localStorage.getItem(LATEST_SCHOOL_RECEIPT_KEY),
+        timestamp: localStorage.getItem(TIMESTAMP_STORAGE_KEY)
+      };
+      
+      const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Fee_Ledger_Backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup file downloaded! Move this to your other computer.");
+    }
+
+    function importBackupFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.students && Array.isArray(parsed.students)) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.students));
+            if (parsed.auditLog) localStorage.setItem(AUDIT_LOG_KEY, JSON.stringify(parsed.auditLog));
+            if (parsed.latestBus) localStorage.setItem(LATEST_BUS_RECEIPT_KEY, parsed.latestBus);
+            if (parsed.latestSchool) localStorage.setItem(LATEST_SCHOOL_RECEIPT_KEY, parsed.latestSchool);
+            if (parsed.timestamp) localStorage.setItem(TIMESTAMP_STORAGE_KEY, parsed.timestamp);
+
+            renderTable();
+            showToast("Successfully imported all data details!");
+          } else {
+            alert("Invalid backup file structure.");
+          }
+        } catch(err) {
+          alert("Error parsing backup file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function saveRow(btn) {
+      if (!checkEditPermission()) return;
+      saveAllToStorage();
+      const row = btn.closest('tr');
+      const sno = row.querySelector('.cell-sno').innerText.trim();
+      const name = row.querySelector('.cell-name').innerText.trim() || `Student #${sno}`;
+      showToast(`Saved ${name}'s records!`);
+    }
+
+    function deleteRow(btn) {
+      if (!checkEditPermission()) return;
+      if (confirm("Are you sure you want to delete this student record?")) {
+        const row = btn.closest('tr');
+        row.remove();
+        saveAllToStorage();
+        recalc();
+        updateLatestReceiptBoxes();
+        showToast("Student deleted.");
+      }
+    }
+
+    function addNewRow() {
+      if (!checkEditPermission()) return;
+      const tbody = document.getElementById('tableBody');
+      const currentRows = tbody.querySelectorAll('tr');
+      let nextSno = 210;
+      if (currentRows.length > 0) {
+        const lastSno = parseNum(currentRows[currentRows.length - 1].querySelector('.cell-sno').innerText);
+        nextSno = lastSno ? lastSno + 1 : currentRows.length + 1;
+      }
+
+      const activeClass = document.getElementById('classFilter').value;
+      const defaultClass = activeClass === 'ALL' ? 'NUR' : activeClass;
+
+      const newRecord = {
+        sno: nextSno,
+        name: "New Student",
+        newSt: "New",
+        village: "",
+        cls: defaultClass,
+        ph: "",
+        total: 0,
+        conc: 0,
+        final: 0,
+        admR: "", admA: "", admU: "",
+        b1R: "", b1A: "", b1U: "",
+        b2R: "", b2A: "", b2U: "",
+        s1R: "", s1A: "", s1U: "",
+        s2R: "", s2A: "", s2U: ""
+      };
+
+      tbody.insertAdjacentHTML('beforeend', createRowHTML(newRecord, currentRows.length));
+      filterData();
+      saveAllToStorage();
+      
+      const newRow = tbody.lastElementChild;
+      newRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      newRow.querySelector('.cell-name').focus();
+    }
+
+    function resetToDefault() {
+      if (!checkEditPermission()) return;
+      if (confirm("Reset table to master default data? All custom modifications and change logs will be cleared.")) {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(AUDIT_LOG_KEY);
+        localStorage.removeItem(LATEST_BUS_RECEIPT_KEY);
+        localStorage.removeItem(LATEST_SCHOOL_RECEIPT_KEY);
+        renderTable();
+        recordTimestamp();
+        showToast("Reset to master original data.");
+      }
+    }
+
+    function exportToExcel() {
+      const rows = extractTableData();
+      const exportArray = rows.map(r => {
+        const paid = (r.admA || 0) + (r.b1A || 0) + (r.b2A || 0) + (r.s1A || 0) + (r.s2A || 0);
+        const bal = (r.final || 0) !== 0 ? ((r.final || 0) - paid) : ((r.total || 0) > 0 ? ((r.total || 0) - paid) : -paid);
+
+        return {
+          "S.No": r.sno,
+          "Student Name": r.name,
+          "New": r.newSt,
+          "Village": r.village,
+          "Class": r.cls,
+          "Phone": r.ph,
+          "Total Amount": r.total || 0,
+          "Concession Given": r.conc || 0,
+          "Final Amount": r.final || 0,
+          "Adm Receipt": r.admR,
+          "Adm Amount": r.admA || 0,
+          "Adm UPI/Mode": r.admU,
+          "Bus 1 Receipt": r.b1R,
+          "Bus 1 Amount": r.b1A || 0,
+          "Bus 1 UPI/Mode": r.b1U,
+          "Bus 2 Receipt": r.b2R,
+          "Bus 2 Amount": r.b2A || 0,
+          "Bus 2 UPI/Mode": r.b2U,
+          "School Fee 1 Receipt": r.s1R,
+          "School Fee 1 Amount": r.s1A || 0,
+          "School Fee 1 UPI/Mode": r.s1U,
+          "School Fee 2 Receipt": r.s2R,
+          "School Fee 2 Amount": r.s2A || 0,
+          "School Fee 2 UPI/Mode": r.s2U,
+          "Total Paid": paid,
+          "Balance Due": bal
+        };
+      });
+
+      const ws = XLSX.utils.json_to_sheet(exportArray);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Master_Fee_Ledger");
+      XLSX.writeFile(wb, "Master_Student_Fee_Collection_Report.xlsx");
+      showToast("Excel spreadsheet downloaded!");
+    }
+
+    function exportToPDF() {
+      window.print();
+    }
+
+    const tableBody = document.getElementById('tableBody');
+    tableBody.addEventListener('input', recalc);
+    tableBody.addEventListener('focusin', handleCellFocus);
+    tableBody.addEventListener('focusout', handleCellBlur);
+    document.addEventListener('click', handleCellClick);
+    window.addEventListener('DOMContentLoaded', renderTable);
+  </script>
+</body>
+</html>
